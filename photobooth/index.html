@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Noto+Serif+KR:wght@500;600&display=swap">
 <style>
+/* 문구용 글꼴 (둘 다 SIL Open Font License) */
+@font-face{font-family:"Booth Serif";font-style:italic;font-weight:400;src:url(fonts/instrument-serif-italic.woff2) format("woff2")}
+@font-face{font-family:"Booth Sans";font-weight:400;src:url(fonts/jost.woff2) format("woff2")}
 /* 메뉴판 같은 편집 디자인: 밝은 회백색 바탕, 가운데 사진 한 장, 세리프 글씨. 한 가지 팔레트를 양쪽 테마에 사용 */
 :root{--pink:#eeedeb;--deep:#e2e1de;--serif:"Playfair Display","Noto Serif KR","Apple SD Gothic Neo",serif;--red:#111;--dark:#111;--ink:#111;--paper:#fff;--soft:#fff;--line:#d5d5d2;--edit:#1f6bff}
 *{box-sizing:border-box;min-width:0}
@@ -2767,6 +2770,7 @@ const grid=(x,y,w,h,g,c,r)=>Array.from({length:c*r},(_,i)=>({x:x+(i%c)*(w+g),y:y
 const LAY={strip:{n:'세로 한 줄',w:800,h:2400,slots:grid(50,50,700,480,24,1,4),cap:[400,2222]},
  grid:{n:'2×2 세로',w:1600,h:2400,slots:grid(70,70,715,930,30,2,2),cap:[800,2180]},
  wide:{n:'2×2 가로',w:2400,h:1600,slots:grid(70,70,880,715,30,2,2),cap:[2110,800]}};
+const capFonts=()=>Promise.allSettled(['italic 400 40px "Booth Serif"','400 40px "Booth Sans"'].map(f=>document.fonts?.load(f)));
 const YEAR='The Year of Completing the New Creation';
 const STY={
  black:{txt:YEAR,n:'블랙',bg:'#111',ink:'#fff'}, white:{txt:YEAR,n:'화이트',bg:'#fff',ink:'#111'}, gray:{n:'그레이',bg:'#b9b9b6',ink:'#111'},
@@ -2806,6 +2810,13 @@ function person(g,s,i){const {x,y,w,h}=s,u=Math.min(w,h),bg=['#dcdcda','#c6c6c3'
 /* ── 합성 ── */
 const today=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())}`};
 function stampDate(g,f){const [x,y,z,c,k]=f.dt;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font=k==='i'?`italic 600 ${z}px "Playfair Display",Georgia,serif`:`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(today(),x,y)}
+/* 단색 프레임의 문구 디자인. s=세로 한 줄 */
+function sp(g,t,x,y,ls){const c=[...t],W=c.reduce((a,k)=>a+g.measureText(k).width+ls,-ls);g.textAlign='left';let u=x-W/2;for(const k of c){g.fillText(k,u,y);u+=g.measureText(k).width+ls}g.textAlign='center';return W}
+const rule=(g,a,b,y,h)=>g.fillRect(a,y-h/2,b-a,h);
+function yearCap(g,x,y,s,dt){const f=s;g.font=`400 ${f?23:34}px "Booth Sans"`;
+ sp(g,'THE YEAR OF COMPLETING',x,y-(f?92:134),f?7:13);
+ g.font=`italic 400 ${f?112:206}px "Booth Serif"`;g.fillText('the New Creation',x,y+(f?-4:8));
+ if(!dt)return;g.font=`400 ${f?22:32}px "Booth Sans"`;const W=sp(g,dt,x,y+(f?94:140),f?5:9),e=f?90:210,p=f?22:36;rule(g,x-W/2-p-e,x-W/2-p,y+(f?93:139),2);rule(g,x+W/2+p,x+W/2+p+e,y+(f?93:139),2)}
 function compose(f,photos,o={}){
  const k=o.scale||1,c=mk(Math.round(f.w*k),Math.round(f.h*k)),g=c.getContext('2d',{willReadFrequently:!o.scale});g.scale(k,k);
  g.fillStyle=f.style?f.style.bg:'#fff';g.fillRect(0,0,f.w,f.h);if(f.style?.art)f.style.art(g,f.w,f.h);
@@ -2816,9 +2827,9 @@ function compose(f,photos,o={}){
  if(f.img&&f.over)g.drawImage(f.img,0,0,f.w,f.h);
  if(f.cap){const [x,y]=f.cap,mw=f.w===800?700:f.w===1600?1440:480,t=S.cap||(photos&&!S.easy?'':f.style.txt||'Welcome Heavenly Photo Booth');g.fillStyle=f.style.ink;g.textAlign='center';g.textBaseline='middle';
   const dt=S.date?today():'';let z=f.w===800?62:f.w===2400?58:84;
-  if(t===YEAR&&f.w===800){g.font='700 50px Pretendard,"Apple SD Gothic Neo",sans-serif';g.fillText('The Year of Completing',x,y-(dt?66:32));g.fillText('the New Creation',x,y-(dt?4:-32))}
+  if(t===YEAR&&f.w<=1600)yearCap(g,x,f.w===800?2222:2178,f.w===800,dt);
   else if(t){g.font=`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;const m=g.measureText(t).width;if(m>mw)z*=mw/m;g.font=`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(t,x,y-(dt?34:0))}
-  if(dt){g.font=`500 ${t?34:44}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(dt,x,y+(t?t===YEAR&&f.w===800?62:t===YEAR?56:42:0))}}
+  if(dt&&!(t===YEAR&&f.w<=1600)){g.font=`500 ${t?34:44}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(dt,x,y+(t?t===YEAR?56:42:0))}}
  if(f.dt&&S.date)stampDate(g,f);
  return c}
 
@@ -2964,7 +2975,7 @@ function drawShots(n){const left=pick.filter(p=>p===null).length;$('pickHint').t
  $('shots').replaceChildren(...shots.map((s,i)=>{const b=document.createElement('button'),c=mk(200,200),q=Math.min(s.width,s.height),at=pick.indexOf(i);c.getContext('2d').drawImage(s,(s.width-q)/2,(s.height-q)/2,q,q,0,0,200,200);b.append(c);b.setAttribute('aria-label',`${i+1}번째 사진`);b.setAttribute('aria-pressed',at>=0);
   if(at>=0){const t=document.createElement('b');t.textContent=at+1;b.append(t)}
   b.onclick=()=>{if(at>=0)pick=pick.map(p=>p===i?null:p);else{const e=pick.indexOf(null);if(e<0)return toast('먼저 고른 사진 하나를 눌러 빼 주세요');pick[e]=i}drawShots(n);render()};return b}))}
-let job=0;async function render(){const j=++job;outBlob=null;await(document.fonts?.load('700 80px Pretendard',S.cap||'0').catch(()=>{}));if(j!==job||($('result').hidden&&$('done').hidden))return;
+let job=0;async function render(){const j=++job;outBlob=null;await capFonts();await(document.fonts?.load('700 80px Pretendard',S.cap||'0').catch(()=>{}));if(j!==job||($('result').hidden&&$('done').hidden))return;
  const c=compose(frame(),pick.map(i=>i===null?null:shots[i]));let b;try{b=await toBlob(c,'image/jpeg',.94)}catch{return toast('사진을 만들지 못했어요. 다시 시도해 주세요.')}if(j!==job)return;
 
  if(baseUrl)URL.revokeObjectURL(baseUrl);base=c;baseBlob=b;baseUrl=URL.createObjectURL(b);$('out').src=baseUrl;await finalize()}
@@ -3100,7 +3111,7 @@ $('edDel').onclick=async()=>{const id=E.id;if(list().length<2)return toast('프�
 $('edOk').onclick=()=>{E.slots=number(E.slots,isDup(E));saveF(E);$('ed').hidden=true;E=null;refresh()};
 
 /* ── 시작 ── */
-if(S.easy)guestReset();setLang();refresh();document.fonts&&Promise.allSettled([document.fonts.load('700 80px Pretendard','The Year of Completing Welcome Heavenly Photo Booth 0123456789.'),document.fonts.load('italic 600 40px "Playfair Display"','0123456789.')]).then(refresh);
+if(S.easy)guestReset();setLang();refresh();document.fonts&&Promise.allSettled([capFonts(),document.fonts.load('700 80px Pretendard','The Year of Completing Welcome Heavenly Photo Booth 0123456789.'),document.fonts.load('italic 600 40px "Playfair Display"','0123456789.')]).then(refresh);
 (async()=>{for(const f of READY)try{const i=new Image;i.src=f.src;await i.decode();customs.push({...f,img:fit(i,2400)})}catch{}
  if(!store.get('booth-y44',0)){store.set('booth-y44',1);S.custom='y44-grid';keep()}refresh();
  try{for(const f of await tx('readonly',s=>s.getAll())){try{customs.push({...f,img:fit(await load(new Blob([f.buf],{type:'image/png'})),2400)})}catch{}}refresh()}catch{}})();
