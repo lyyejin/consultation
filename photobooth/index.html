@@ -2858,13 +2858,18 @@ $('fIn').onchange=e=>{const f=[...e.target.files];e.target.value='';addFrames(f)
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('.modal').hidden=true);
 
 /* ── 촬영 ── */
-let stream=null,run=0,skip=null,ac=null;
+/* 카메라는 한 번 허용하면 페이지를 닫을 때까지 켜 둔다. 껐다 다시 켜면 Safari가 권한을 또 묻는다 */
+let stream=null,camFace='',run=0,skip=null,ac=null;
 const beep=(fr,len,type='sine',v=.18)=>{if(!S.sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch{}};
-const stop=()=>{run++;skip?.();goFn?.();standby=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null};
-async function cam(){stream?.getTracks().forEach(t=>t.stop());stream=null;
+const stop=()=>{run++;skip?.();goFn?.();standby=false;$('vid').srcObject=null};
+const camOff=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;camFace=''};
+async function cam(){const v=$('vid'),tr=stream?.getVideoTracks()[0];
+ if(tr?.readyState==='live'&&camFace===S.face){for(let i=0;tr.muted&&i<30;i++)await new Promise(r=>setTimeout(r,50));if(!tr.muted&&tr.readyState==='live'&&await attach(v,stream))return}
+ camOff();
  if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'Insecure'});
- const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:S.face,width:{ideal:1920},height:{ideal:1080}}});
- stream=s;const v=$('vid');v.srcObject=s;await v.play().catch(()=>{});for(let i=0;!v.videoWidth&&i<60;i++)await new Promise(r=>setTimeout(r,50))}
+ const f=S.face;stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:f,width:{ideal:1920},height:{ideal:1080}}});camFace=f;
+ await attach(v,stream)}
+async function attach(v,s){v.srcObject=s;await v.play().catch(()=>{});for(let i=0;!v.videoWidth&&i<60;i++)await new Promise(r=>setTimeout(r,50));return !!v.videoWidth}
 const flipOn=()=>S.mirror&&S.face==='user';
 function sizeView(){if($('shoot').hidden)return;const r=frame().slots[0].w/frame().slots[0].h,b=$('vbox'),W=b.clientWidth,H=b.clientHeight,w=Math.min(W,H*r);$('view').style.width=w+'px';$('view').style.height=w/r+'px';$('vid').className=flipOn()?'m':'';$('vid').style.filter=S.easy?CSSF[S.filter]:'none'}
 const vro=new ResizeObserver(sizeView);vro.observe($('vbox'));
@@ -2872,15 +2877,16 @@ const wait=ms=>new Promise(ok=>{const t=setTimeout(done,ms);function done(){clea
 function grab(){const v=$('vid'),c=mk(v.videoWidth,v.videoHeight),g=c.getContext('2d');if(flipOn()){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(v,0,0);return c}
 const drawMini=n=>$('mini').replaceChildren(...Array.from({length:n},(_,i)=>{if(!shots[i])return document.createElement('i');const c=mk(112,112),s=shots[i],q=Math.min(s.width,s.height);c.getContext('2d').drawImage(s,(s.width-q)/2,(s.height-q)/2,q,q,0,0,112,112);if(S.easy)c.style.filter=CSSF[S.filter];return c}));
 let busy=false,jump=false,goFn=null,standby=false,touched=Date.now();
-function live(on){standby=on;$('live').classList.toggle('on',!on);$('go').disabled=!on;$('go').textContent=on?'촬영 시작':'촬영 중…';if(on)$('gShot').textContent='Strike a pose';
- $('lf').replaceChildren(...Object.entries(FIL).map(([k,v])=>{const b=document.createElement('button');b.textContent=v.n;b.disabled=!on;b.setAttribute('aria-pressed',k===S.filter);b.onclick=()=>{S.filter=k;keep();$('vid').style.filter=CSSF[k];live(true)};return b}))}
+const GF=['none','bw']; /* 손님이 고르는 필터: 원본, 흑백 */
+function live(on){standby=on;if(!GF.includes(S.filter)){S.filter='none';keep();$('vid').style.filter='none'}$('live').classList.toggle('on',!on);$('go').disabled=!on;$('go').textContent=on?'촬영 시작':'촬영 중…';if(on)$('gShot').textContent='Strike a pose';
+ $('lf').replaceChildren(...GF.map(k=>{const v=FIL[k];const b=document.createElement('button');b.textContent=v.n;b.disabled=!on;b.setAttribute('aria-pressed',k===S.filter);b.onclick=()=>{S.filter=k;keep();$('vid').style.filter=CSSF[k];live(true)};return b}))}
 $('go').onclick=()=>goFn?.();
 /* 손님이 그냥 가면 처음 화면으로 돌아간다 */
 document.addEventListener('pointerdown',()=>touched=Date.now(),true);
 setInterval(()=>{if(S.easy&&standby&&!$('shoot').hidden&&Date.now()-touched>90000)goHome()},5000);
 async function start(){if(busy)return;busy=true;$('start').disabled=true;$('noCam').hidden=true;
  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
- try{await cam();if(!$('vid').videoWidth)throw Error('no video')}catch(e){stop();const n=e.name;
+ try{await cam();if(!$('vid').videoWidth)throw Error('no video')}catch(e){stop();camOff();const n=e.name;
   $('camMsg').textContent=n==='NotFoundError'?'연결된 카메라가 없어요.':n==='Insecure'?'카메라는 https 주소로 연 페이지에서만 작동해요. HTML을 사이트에 올린 뒤 Safari로 열어 주세요.':n==='NotReadableError'?'다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.':inClaude?'카메라 권한을 허용했는지 확인해 주세요. Claude 앱 안에서는 카메라가 막혀 있으니 Safari에서 이 페이지를 열어 주세요.':'카메라 권한이 꺼져 있어요. Safari 주소창의 페이지 메뉴에서 카메라를 허용해 주세요.';
   show('home');$('noCam').hidden=false;busy=false;$('start').disabled=false;refresh();return}
  busy=false;$('start').disabled=false;const me=++run,n=need(frame())+(S.easy?0:S.extra);shots=[];pick=[];show('shoot');sizeView();drawMini(n);$('nth').hidden=!!S.easy;
@@ -2973,7 +2979,7 @@ function guestHome(){gIt=list();gAt=-1;TR.replaceChildren(...gIt.map(([t,k],i)=>
  const a=Math.max(0,gIt.findIndex(isOn));gMark(a);gStill()}
 const gro=new ResizeObserver(()=>{if(gAt>=0)gStill()});gro.observe(TR);
 $('gGo').onclick=()=>start();
-async function guestDone(){show('done');const j=++gJob;clearInterval(gTmr);fixPick(need(frame()));$('gPic').removeAttribute('src');$('gQr').hidden=$('gRt').hidden=true;$('gQ').hidden=!qrOn();$('gLeft').textContent='';$('gQm').textContent='QR코드를 만들고 있어요';
+async function guestDone(){show('done');const j=++gJob;clearInterval(gTmr);fixPick(need(frame()));$('gPic').removeAttribute('src');$('gQr').hidden=$('gRt').hidden=true;$('gQ').hidden=!qrOn();$('gSv').hidden=qrOn();$('gLeft').textContent='';$('gQm').textContent='QR코드를 만들고 있어요';
  await render();if(j!==gJob)return;let n=120;gReset=()=>n=120;const tick=()=>{$('gLeft').textContent=n<=60?`${n}초 뒤 처음 화면으로 돌아가요`:qrOn()?'휴대폰 카메라로 QR을 찍으면 사진이 열려요':'저장을 눌러 사진을 받으세요';if(n--<=0)goHome()};tick();gTmr=setInterval(tick,1000);if(qrOn())guestQr(j)}
 let gReset=()=>{};$('done').addEventListener('pointerdown',()=>gReset());
 async function guestQr(j){const b=outBlob;$('gRt').hidden=true;$('gQm').textContent='QR코드를 만들고 있어요';try{let u=links.get(b);if(!u){u=S.gas+'?p='+(await gas(S.gas,{jpg:await b64(b)})).id;links.set(b,u)}if(j!==gJob)return;drawQr(u,$('gQr'));$('gQm').textContent='폰에서 사진을 길게 누르면 저장돼요'}catch{if(j!==gJob)return;$('gQm').textContent='사진을 올리지 못했어요';$('gRt').hidden=false}}
