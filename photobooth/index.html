@@ -2770,7 +2770,7 @@ const LAY={strip:{n:'세로 한 줄',w:800,h:2400,slots:grid(50,50,700,480,24,1,
 const YEAR='The Year of Completing the New Creation';
 const STY={
  black:{txt:YEAR,n:'블랙',bg:'#111',ink:'#fff'}, white:{txt:YEAR,n:'화이트',bg:'#fff',ink:'#111'}, gray:{n:'그레이',bg:'#b9b9b6',ink:'#111'},
- ivory:{n:'아이보리',bg:'#efe9dc',ink:'#2b2620'}, blue:{n:'딥 블루',bg:'#1c2f52',ink:'#fff'}, wine:{n:'와인',bg:'#4d1420',ink:'#fff'},pink:{txt:YEAR,n:'핫핑크',bg:'#ff1f8f',ink:'#fff'},};
+ ivory:{n:'아이보리',bg:'#efe9dc',ink:'#2b2620'}, blue:{n:'딥 블루',bg:'#1c2f52',ink:'#fff'}, wine:{n:'와인',bg:'#4d1420',ink:'#fff'},pink:{txt:YEAR,n:'핫핑크',bg:'#e52963',ink:'#fff'},};
 if(!STY[S.style])S.style='black';
 const cur=()=>customs.find(f=>f.id===S.custom)||null;
 const frame=()=>{const c=cur();return c||{...LAY[S.lay],style:STY[S.style]}};
