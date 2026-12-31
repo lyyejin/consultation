@@ -195,7 +195,7 @@ body.easy #mini i{border:1px solid #bdbcb8}
 <div id="share" class="modal" hidden><div class="card"><h2>사진 보내기</h2><img id="shareImg" alt="완성된 네컷 사진"><p id="shareMsg"></p><button id="tgSend" class="main">텔레그램 대화방으로 바로 보내기</button><button id="sys">다른 앱으로 보내기</button><button data-x>닫기</button></div></div>
 <section id="done" class="screen" hidden><div class="g"><button class="gc" data-home>처음으로</button><header class="gh" data-s="2"></header>
   <div id="save3"><img id="gPic" alt="완성된 네컷 사진"><div id="gQ"><canvas id="gQr"></canvas><p id="gQm"></p></div></div>
-  <div class="gf"><p class="gl">Your photo is ready</p><p class="hint" id="gLeft"></p><div class="gb"><button id="gAg">다시 찍기</button><button id="gSv">저장</button><button id="gRt" class="main" hidden>다시 시도</button><button id="gOk" class="main">다 받았어요</button></div></div>
+  <div class="gf"><p class="gl">Your photo is ready</p><p class="hint" id="gLeft"></p><div class="gb"><button id="gAg">다시 찍기</button><button id="gSv">저장</button><button id="gRt" class="main" hidden>다시 시도</button><button id="gOk" class="main">처음으로 돌아가기</button></div></div>
 </div></section>
 <style>
 #qrM .card{max-width:820px;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:32px;padding:32px}
@@ -204,7 +204,7 @@ body.easy #mini i{border:1px solid #bdbcb8}
 #qrC{width:min(320px,40vw);height:auto;image-rendering:pixelated;display:block}
 @media (max-width:640px){#qrM .card{grid-template-columns:none;justify-items:center}#qrPic{max-height:26vh}#qrC{width:220px}}
 </style>
-<div id="qrM" class="modal" hidden><div class="card"><img id="qrPic" alt="완성된 네컷 사진"><div id="qrR"><h2 id="qrT"></h2><canvas id="qrC" hidden></canvas><p id="qrP"></p><button id="qrTry" class="main" hidden>다시 시도</button><div class="row" style="justify-content:center"><button id="qrBack">사진 고치기</button><button id="qrEnd" class="main">다 받았어요</button></div><p class="hint" id="qrLeft"></p></div></div></div>
+<div id="qrM" class="modal" hidden><div class="card"><img id="qrPic" alt="완성된 네컷 사진"><div id="qrR"><h2 id="qrT"></h2><canvas id="qrC" hidden></canvas><p id="qrP"></p><button id="qrTry" class="main" hidden>다시 시도</button><div class="row" style="justify-content:center"><button id="qrBack">사진 고치기</button><button id="qrEnd" class="main">처음으로 돌아가기</button></div><p class="hint" id="qrLeft"></p></div></div></div>
 <div id="qs" class="modal" hidden><div class="card"><h2>QR 받기 설정</h2>
   <p id="qsNo">이 페이지는 외부 저장소에 연결할 수 없어 QR 받기를 쓸 수 없어요. 내 사이트에 올린 HTML 파일에서 사용하세요.</p>
   <div id="qsYes" class="group"><label for="gas">구글 앱스 스크립트 웹 앱 주소</label><input id="gas" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec#key"><button id="qsOk" class="main">연결 확인하고 저장</button><p class="hint">사진은 본인 구글 드라이브에 저장되고 7일 뒤 휴지통으로 옮겨져요. QR 주소를 아는 사람은 그 사진을 볼 수 있어요.</p></div>
@@ -2622,7 +2622,7 @@ const EN={
 "텔레그램 대화방으로 바로 보내기": "Send to the Telegram chat",
 "다른 앱으로 보내기": "Send with another app",
 "사진 고치기": "Edit photo",
-"다 받았어요": "Got it, done",
+"처음으로 돌아가기": "Back to start",
 "이 페이지는 외부 저장소에 연결할 수 없어 QR 받기를 쓸 수 없어요. 내 사이트에 올린 HTML 파일에서 사용하세요.": "This page can't connect to outside storage, so QR pickup doesn't work here. Use the HTML file on your own site.",
 "구글 앱스 스크립트 웹 앱 주소": "Google Apps Script web app address",
 "연결 확인하고 저장": "Test and save",
