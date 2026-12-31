@@ -97,6 +97,7 @@ body.easy .screen{background:#eeedeb;color:var(--ink)}
 body.easy .g{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(12px,2.4vh,26px);padding:clamp(20px,3.6vh,40px) 24px clamp(20px,3.4vh,36px);text-align:center;position:relative}
 body.easy .gh{display:grid;gap:clamp(8px,1.4vh,14px);justify-items:center}
 .gh p{font:500 clamp(28px,min(5.8vh,5.6vw),62px)/1 var(--serif);letter-spacing:.015em;text-transform:uppercase}
+#gT p{font-size:clamp(40px,min(9vh,12vw),92px)}
 .gh small{font-size:clamp(12px,1.7vh,16px);letter-spacing:.32em;text-indent:.32em;text-transform:uppercase}
 .gh ol{display:flex;gap:30px;list-style:none;margin:0;padding:0;font-size:15px;letter-spacing:.04em;color:#8a8986}
 .gh .on{color:var(--ink);font-weight:600;box-shadow:0 5px 0 -3.5px var(--ink)}
@@ -2878,6 +2879,11 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('.modal
 /* 카메라는 한 번 허용하면 페이지를 닫을 때까지 켜 둔다. 껐다 다시 켜면 Safari가 권한을 또 묻는다 */
 let stream=null,camFace='',run=0,skip=null,ac=null;
 const beep=(fr,len,type='sine',v=.18)=>{if(!S.sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch{}};
+/* 셔터 소리: 필름 카메라 */
+function shutter(){if(!S.sound||!ac)return;try{const t0=ac.currentTime;
+ const noise=(at,len,fr,v)=>{const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;f.Q.value=.8;g.gain.value=v;s.connect(f).connect(g).connect(ac.destination);s.start(t0+at)};
+ const thud=(at,len,a,z)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+at;o.type='sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(z,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
+ noise(.02,.05,2600,1.6);thud(.02,.06,190,80);noise(.13,.08,1500,1.5);thud(.13,.08,140,60)}catch{}}
 const stop=()=>{run++;skip?.();goFn?.();standby=false;$('vid').srcObject=null};
 const camOff=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;camFace=''};
 async function cam(){const v=$('vid'),tr=stream?.getVideoTracks()[0];
@@ -2914,7 +2920,7 @@ async function start(){if(busy)return;busy=true;$('start').disabled=true;$('noCa
  for(let i=0;i<n;i++){$('nth').textContent=`${i+1} / ${n}`;if(S.easy)$('gShot').textContent=`${i+1} of ${n}`;jump=false;
   for(let t=S.sec;t>0&&!jump;t--){$('cnt').textContent=t;if(t<=3)beep(740,.12);await wait(1000);if(me!==run)return}
   $('cnt').textContent='';if(!$('vid').videoWidth){i--;await wait(300);if(me!==run)return;continue}
-  shots.push(grab());beep(1500,.05,'square');setTimeout(()=>beep(900,.07,'square'),70);
+  shots.push(grab());shutter();
   const f=$('flash');f.className='';void f.offsetWidth;f.className='go';drawMini(n);await wait(900);if(me!==run)return}
  finish()}
 function finish(){touched=Date.now();stop();$('cnt').textContent='';pick=[];if(S.easy)return guestDone();show('result');refresh()}
@@ -2976,7 +2982,7 @@ let hold;const ttl=$('gT');ttl.onpointerdown=()=>{if(S.easy)hold=setTimeout(()=>
 let lock=null;const awake=async()=>{if(document.hidden||(lock&&!lock.released))return;try{lock=await navigator.wakeLock?.request('screen')}catch{}};document.addEventListener('pointerdown',awake);
 
 /* ── 손님 화면 ── */
-document.querySelectorAll('.gh').forEach(h=>{const p=document.createElement('p'),o=document.createElement('ol');p.textContent='Welcome Heavenly';o.append(...['틀','프레임','촬영','저장'].map((t,i)=>{const l=document.createElement('li');l.textContent=t;if(i==h.dataset.s)l.className='on';return l}));const m=document.createElement('small');m.textContent='Photo Booth';h.append(p,m,o)});
+document.querySelectorAll('.gh').forEach(h=>{const p=document.createElement('p'),o=document.createElement('ol');p.textContent='Welcome';o.append(...['틀','프레임','촬영','저장'].map((t,i)=>{const l=document.createElement('li');l.textContent=t;if(i==h.dataset.s)l.className='on';return l}));const m=document.createElement('small');m.textContent='Heavenly Photo Booth';h.append(p,m,o)});
 const goHome=()=>{clearInterval(gTmr);gJob++;stop();$('toHome').click()};
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
 let gTmr,gJob=0,gIt=[],gAt=-1,gSc;
