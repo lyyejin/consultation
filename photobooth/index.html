@@ -112,11 +112,12 @@ body.easy #home .two,body.easy .bar #now{display:none}
 /* 1. 프레임 */
 #gT{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gMid{position:relative;margin:0 -24px}
-#gTr{height:100%;display:flex;align-items:center;gap:clamp(26px,4vw,56px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 50%}
-#gTr::-webkit-scrollbar{display:none}
-#gTr button{flex:none;height:90%;padding:0;border:0;background:none;border-radius:0;scroll-snap-align:center;opacity:.34;transform:scale(.78);transition:opacity .25s,transform .25s}
-#gTr button:first-child{margin-left:-90px}#gTr button:last-child{margin-right:-90px}
-#gTr button.on{opacity:1;transform:none}
+#gTr{height:100%;position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#gTr button{position:absolute;left:50%;top:5%;height:90%;padding:0;border:0;background:none;border-radius:0;opacity:0;visibility:hidden;transition:opacity .35s,transform .35s,visibility .35s}
+#gTr button.near{opacity:.5;visibility:visible;z-index:1}
+#gTr button.far{opacity:.22;visibility:visible}
+#gTr button.on{opacity:1;visibility:visible;z-index:2}
+#gTr.still button{transition:none}
 #gTr canvas{height:100%;width:auto;display:block;box-shadow:0 22px 34px -20px rgba(0,0,0,.5)}
 .ar{position:absolute;top:50%;margin-top:-30px;width:60px;height:60px;border-radius:50%;padding:0;font:500 30px/1 var(--serif);background:#eeedeb;border-color:var(--ink);z-index:2}
 #gP{left:24px}#gN{right:24px}
@@ -2954,13 +2955,23 @@ const goHome=()=>{clearInterval(gTmr);gJob++;stop();$('toHome').click()};
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
 let gTmr,gJob=0,gIt=[],gAt=-1,gSc;
 const TR=$('gTr');
-function gMark(i){if(i===gAt||!gIt[i])return;gAt=i;choose(gIt[i]);keep();[...TR.children].forEach((b,j)=>b.className=j===i?'on':'');const [t,k]=gIt[i];$('gName').textContent=EN[t==='s'?STY[k].n:customs.find(x=>x.id===k)?.n]||'My frame';$('gP').hidden=!i;$('gN').hidden=i===gIt.length-1}
-const gTo=(i,m='smooth')=>{const b=TR.children[i];if(b)TR.scrollTo({left:b.offsetLeft+b.offsetWidth/2-TR.clientWidth/2,behavior:m})};
-TR.onscroll=()=>{clearTimeout(gSc);gSc=setTimeout(()=>{const m=TR.scrollLeft+TR.clientWidth/2;let q=0,d=1e9;[...TR.children].forEach((b,i)=>{const e=Math.abs(b.offsetLeft+b.offsetWidth/2-m);if(e<d){d=e;q=i}});gMark(q)},60)};
+function gMark(i){if(i===gAt||!gIt[i])return;gAt=i;choose(gIt[i]);keep();[...TR.children].forEach((b,j)=>b.setAttribute('aria-current',j===i));const [t,k]=gIt[i];$('gName').textContent=EN[t==='s'?STY[k].n:customs.find(x=>x.id===k)?.n]||'My frame';$('gP').hidden=$('gN').hidden=gIt.length<2;gLay()}
+/* 고른 프레임은 가운데, 이전/다음 프레임은 양옆에. 끝과 처음은 이어진다 */
+function gLay(dx=0){const c=[...TR.children],n=c.length;if(!n||gAt<0)return;const at=k=>c[((gAt+k)%n+n)%n],sc=[1,.76,.6],gap=Math.max(22,TR.clientWidth*.035),lim=Math.min(2,(n-1)/2);
+ c.forEach((b,i)=>{let d=((i-gAt)%n+n)%n;if(d>n/2)d-=n;const a=Math.abs(d),g=Math.sign(d);let x=0;for(let k=1;k<=Math.min(a,3);k++)x+=at(g*(k-1)).offsetWidth*(sc[k-1]||.5)/2+gap+at(g*k).offsetWidth*(sc[k]||.5)/2;
+  b.className=!a?'on':a===1?'near':a<=lim?'far':'';b.tabIndex=a<2?0:-1;b.style.transform=`translateX(calc(-50% + ${g*x+dx}px)) scale(${sc[a]||.5})`})}
+const gTo=i=>{const n=gIt.length;if(n)gMark((i%n+n)%n)};
+const gStill=()=>{TR.classList.add('still');gLay();void TR.offsetWidth;TR.classList.remove('still')};
+let gX=null,gDx=0,gDrag=false;
+TR.onpointerdown=e=>{if(!e.isPrimary)return;gX=e.clientX;gDx=0;gDrag=false};
+TR.onpointermove=e=>{if(gX===null||!e.isPrimary)return;gDx=e.clientX-gX;if(!gDrag&&Math.abs(gDx)>8){gDrag=true;TR.setPointerCapture(e.pointerId)}if(gDrag){TR.classList.add('still');gLay(gDx)}};
+const gUp=e=>{if(gX===null||!e.isPrimary)return;gX=null;TR.classList.remove('still');if(!gDrag)return;const s=e.type==='pointerup'&&Math.abs(gDx)>40?-Math.sign(gDx):0;s&&gIt.length>1?gTo(gAt+s):gLay()};
+TR.onpointerup=TR.onpointercancel=gUp;
+TR.addEventListener('click',e=>{if(gDrag){gDrag=false;e.stopPropagation();e.preventDefault()}},true);
 $('gP').onclick=()=>gTo(gAt-1);$('gN').onclick=()=>gTo(gAt+1);
 function guestHome(){gIt=list();gAt=-1;TR.replaceChildren(...gIt.map(([t,k],i)=>{const f=t==='c'?customs.find(x=>x.id===k):{...LAY[S.lay],style:STY[k]},b=document.createElement('button');b.append(compose(f,null,{scale:Math.min(1,1100/f.h)}));b.setAttribute('aria-label',t==='s'?STY[k].n:f.n||'내 프레임 '+(i+1));b.onclick=()=>gTo(i);return b}));
- const a=Math.max(0,gIt.findIndex(isOn));gMark(a);requestAnimationFrame(()=>gTo(a,'instant'))}
-const gro=new ResizeObserver(()=>{if(gAt>=0)gTo(gAt,'instant')});gro.observe(TR);
+ const a=Math.max(0,gIt.findIndex(isOn));gMark(a);gStill()}
+const gro=new ResizeObserver(()=>{if(gAt>=0)gStill()});gro.observe(TR);
 $('gGo').onclick=()=>start();
 async function guestDone(){show('done');const j=++gJob;clearInterval(gTmr);fixPick(need(frame()));$('gPic').removeAttribute('src');$('gQr').hidden=$('gRt').hidden=true;$('gQ').hidden=!qrOn();$('gLeft').textContent='';$('gQm').textContent='QR코드를 만들고 있어요';
  await render();if(j!==gJob)return;let n=120;gReset=()=>n=120;const tick=()=>{$('gLeft').textContent=n<=60?`${n}초 뒤 처음 화면으로 돌아가요`:qrOn()?'휴대폰 카메라로 QR을 찍으면 사진이 열려요':'저장을 눌러 사진을 받으세요';if(n--<=0)goHome()};tick();gTmr=setInterval(tick,1000);if(qrOn())guestQr(j)}
