@@ -53,7 +53,7 @@ input[type=text],input[type=password]{font:16px/1.3 inherit;font-family:inherit;
 #frames.del button:not(.add)::after{content:"×";position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:50%;background:#d92020;color:#fff;font:700 22px/29px sans-serif;text-align:center}
 @media (max-width:640px){.two{grid-template-columns:none;grid-template-rows:38% minmax(0,1fr)}.stage{padding-block:16px}.body{gap:16px}}
 </style>
-<main id="home" class="screen"><div class="g"><button class="gc" id="gBk" hidden>틀 다시 고르기</button>
+<main id="home" class="screen"><div class="g"><button class="gc" id="gBk" hidden>틀 다시 고르기</button><p id="gTm" role="timer" aria-label="남은 시간"></p>
   <header class="gh" data-s="0" id="gT"></header>
   <div id="gLt"></div><div id="gMid"><div id="gTr"></div><button class="ar" id="gP" aria-label="이전 프레임">‹</button><button class="ar" id="gN" aria-label="다음 프레임">›</button></div>
   <div class="gf"><p class="gl" id="gName"></p><p class="hint" id="gHi">옆으로 넘겨 프레임을 고르세요</p><div class="gb" id="gGb"><button id="gGo" class="main">촬영하러 가기</button></div></div>
@@ -112,6 +112,8 @@ body.easy #home .two,body.easy .bar #now{display:none}
 /* 1. 프레임 */
 #gT{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gMid{position:relative;margin:0 -24px}
+#gTm{position:absolute;right:26px;top:calc(clamp(16px,2.4vh,26px) + 46px);font:italic 600 clamp(28px,4.4vh,40px)/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;z-index:3}
+#gTm.low{color:#c8201f}
 #gLt{display:none}body.easy #gLt{display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,72px);min-height:0;--h:min(46vh,43vw)}
 body.easy #gLt[hidden],body.easy #gMid[hidden]{display:none}
 #gLt button{flex:none;min-width:0;padding:0;border:0;background:none;border-radius:0;color:var(--ink);display:grid;gap:20px;justify-items:center;font-size:19px;font-weight:600}
@@ -2657,6 +2659,7 @@ const EN={
 "Y44 새해 2×2": "Y44 New Year 2×2",
 "Y44 새해 세로 한 줄": "Y44 New Year strip","사슴 새해 2×2": "Happy New Year Deer",
 "틀": "Layout",
+"남은 시간": "Time left",
 "틀 다시 고르기": "Change layout",
 "마음에 드는 틀을 누르세요": "Tap the layout you like",
 "세로 한 줄": "Strip",
@@ -2900,7 +2903,7 @@ function live(on){standby=on;if(!GF.includes(S.filter)){S.filter='none';keep();$
 $('go').onclick=()=>goFn?.();
 /* 손님이 그냥 가면 처음 화면으로 돌아간다 */
 document.addEventListener('pointerdown',()=>touched=Date.now(),true);
-setInterval(()=>{if(S.easy&&standby&&!$('shoot').hidden&&Date.now()-touched>90000)goHome();else if(S.easy&&gStep&&!$('home').hidden&&Date.now()-touched>90000){gStep=0;guestHome()}},5000);
+setInterval(()=>{if(S.easy&&standby&&!$('shoot').hidden&&Date.now()-touched>90000)goHome();},5000);
 async function start(){if(busy)return;busy=true;$('start').disabled=true;$('noCam').hidden=true;
  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
  try{await cam();if(!$('vid').videoWidth)throw Error('no video')}catch(e){stop();camOff();const n=e.name;
@@ -2997,9 +3000,15 @@ let gStep=0,gLaySel='grid';
 const layOf=f=>f.w/f.h<.5?'strip':f.w>f.h?'wide':'grid';
 function gHead(){const l=$('gT').querySelectorAll('li');l.forEach((x,i)=>x.className=i===gStep?'on':'');$('gLt').hidden=gStep===1;$('gMid').hidden=$('gBk').hidden=gStep===0;$('gGb').style.visibility=gStep?'':'hidden';
  $('gHi').textContent=gStep?'옆으로 넘겨 프레임을 고르세요':'마음에 드는 틀을 누르세요'}
-function gPickLay(k){gLaySel=S.lay=k;gStep=1;touched=Date.now();const it=gList();if(it.length&&!it.some(isOn))choose(it[0]);keep();guestHome()}
+/* 고르는 화면마다 50초. 프레임은 시간이 끝나면 가운데 프레임으로 촬영하러 가고, 틀은 첫 화면이라 다시 센다 */
+const PICK=50;let gSec=PICK,gWas='';
+const gSecSet=n=>{gSec=n;$('gTm').textContent=n;$('gTm').className=n<=10?'low':''};
+setInterval(()=>{const on=S.easy&&!$('home').hidden&&!document.querySelector('.modal:not([hidden])')&&!document.hidden&&!busy,k=on?'s'+gStep:'';if(k!==gWas){gWas=k;if(on)gSecSet(PICK);return}if(!on||gX!==null)return;
+ if(gSec>1)return gSecSet(gSec-1);if(gStep&&gIt.length){gSecSet(0);start()}else gSecSet(PICK)},1000);
+gSecSet(PICK);
+function gPickLay(k){gSecSet(PICK);gLaySel=S.lay=k;gStep=1;touched=Date.now();const it=gList();if(it.length&&!it.some(isOn))choose(it[0]);keep();guestHome()}
 const gList=()=>list().filter(([t,k])=>t==='s'||layOf(customs.find(x=>x.id===k))===gLaySel);
-$('gBk').onclick=()=>{gStep=0;guestHome()};
+$('gBk').onclick=()=>{gStep=0;gSecSet(PICK);guestHome()};
 function gLays(){$('gName').textContent='Choose your layout';$('gLt').replaceChildren(...[['strip','세로 한 줄',1],['grid','2×2 세로',1]].map(([k,n,h])=>{const f=LAY[k],b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),c=compose({...f,style:STY.white},null,{scale:Math.min(1,1000/f.h)});c.style.height=`calc(var(--h)*${h})`;s.append(c);t.textContent=n;b.append(s,t);b.onclick=()=>gPickLay(k);return b}))}
 function guestHome(){gHead();if(!gStep){gLays();return}
  S.lay=gLaySel;gIt=gList();gAt=-1;TR.replaceChildren(...gIt.map(([t,k],i)=>{const f=t==='c'?customs.find(x=>x.id===k):{...LAY[S.lay],style:STY[k]},b=document.createElement('button');b.append(compose(f,null,{scale:Math.min(1,1100/f.h)}));b.setAttribute('aria-label',t==='s'?STY[k].n:f.n||'내 프레임 '+(i+1));b.onclick=()=>gTo(i);return b}));
