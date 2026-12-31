@@ -2537,6 +2537,7 @@ var qrcode = function() {
 }));
 
 </script>
+<script src="mp4-muxer.js"></script>
 <script>
 /* 기본으로 들어 있는 그림 프레임 */
 const READY=[{id:'y44-grid',dt:[800,2288,40,'#fff','i'],n:'Y44 새해 2×2',w:1600,h:2400,over:true,fixed:true,slots:[{"x": 81, "y": 81, "w": 698, "h": 855, "p": 0}, {"x": 821, "y": 81, "w": 698, "h": 855, "p": 1}, {"x": 81, "y": 978, "w": 698, "h": 855, "p": 2}, {"x": 821, "y": 978, "w": 698, "h": 855, "p": 3}],
@@ -2661,6 +2662,8 @@ const EN={
 "Y44 새해 세로 한 줄": "Y44 New Year strip","사슴 새해 2×2": "Happy New Year Deer",
 "틀": "Layout",
 "남은 시간": "Time left",
+"QR을 찍으면 사진과 영상을 받을 수 있어요": "Scan to get your photo and video",
+"QR을 찍으면 사진을 받을 수 있어요": "Scan to get your photo",
 "틀 다시 고르기": "Change layout",
 "마음에 드는 틀을 누르세요": "Tap the layout you like",
 "세로 한 줄": "Strip",
@@ -2798,6 +2801,7 @@ function person(g,s,i){const {x,y,w,h}=s,u=Math.min(w,h),bg=['#dcdcda','#c6c6c3'
 
 /* ── 합성 ── */
 const today=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())}`};
+function stampDate(g,f){const [x,y,z,c,k]=f.dt;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font=k==='i'?`italic 600 ${z}px "Playfair Display",Georgia,serif`:`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(today(),x,y)}
 function compose(f,photos,o={}){
  const k=o.scale||1,c=mk(Math.round(f.w*k),Math.round(f.h*k)),g=c.getContext('2d',{willReadFrequently:!o.scale});g.scale(k,k);
  g.fillStyle=f.style?f.style.bg:'#fff';g.fillRect(0,0,f.w,f.h);if(f.style?.art)f.style.art(g,f.w,f.h);
@@ -2811,7 +2815,7 @@ function compose(f,photos,o={}){
   if(t===YEAR&&f.w===800){g.font='700 50px Pretendard,"Apple SD Gothic Neo",sans-serif';g.fillText('The Year of Completing',x,y-(dt?66:32));g.fillText('the New Creation',x,y-(dt?4:-32))}
   else if(t){g.font=`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;const m=g.measureText(t).width;if(m>mw)z*=mw/m;g.font=`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(t,x,y-(dt?34:0))}
   if(dt){g.font=`500 ${t?34:44}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(dt,x,y+(t?t===YEAR&&f.w===800?62:t===YEAR?56:42:0))}}
- if(f.dt&&S.date){const [x,y,z,c,k]=f.dt;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font=k==='i'?`italic 600 ${z}px "Playfair Display",Georgia,serif`:`700 ${z}px Pretendard,"Apple SD Gothic Neo",sans-serif`;g.fillText(today(),x,y)}
+ if(f.dt&&S.date)stampDate(g,f);
  return c}
 
 /* ── 프레임 보관함 (IndexedDB) ── */
@@ -2877,14 +2881,30 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('.modal
 
 /* ── 촬영 ── */
 /* 카메라는 한 번 허용하면 페이지를 닫을 때까지 켜 둔다. 껐다 다시 켜면 Safari가 권한을 또 묻는다 */
-let stream=null,camFace='',run=0,skip=null,ac=null;
+let clipEnd=null,stream=null,camFace='',run=0,skip=null,ac=null;
 const beep=(fr,len,type='sine',v=.18)=>{if(!S.sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch{}};
 /* 셔터 소리: 필름 카메라 */
 function shutter(){if(!S.sound||!ac)return;try{const t0=ac.currentTime;
  const noise=(at,len,fr,v)=>{const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=fr;f.Q.value=.8;g.gain.value=v;s.connect(f).connect(g).connect(ac.destination);s.start(t0+at)};
  const thud=(at,len,a,z)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+at;o.type='sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(z,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
  noise(.02,.05,2600,1.6);thud(.02,.06,190,80);noise(.13,.08,1500,1.5);thud(.13,.08,140,60)}catch{}}
-const stop=()=>{run++;skip?.();goFn?.();standby=false;$('vid').srcObject=null};
+/* 영상: 찍기 직전 3초를 칸 크기로 모아 두었다가 프레임에 담아 MP4로 만든다 (소리 없음) */
+const VFPS=15,VSEC=3,vScale=f=>f.w===800?.6:.45;let vCodec=null,clips=[];
+(async()=>{if(inClaude||!window.Mp4Muxer||typeof VideoEncoder==='undefined')return;for(const codec of ['avc1.640028','avc1.4d0028','avc1.42001f'])try{if((await VideoEncoder.isConfigSupported({codec,width:720,height:1080,bitrate:25e5,framerate:VFPS})).supported){vCodec=codec;return}}catch{}})();
+const vidOn=()=>!!vCodec&&!!S.easy&&qrOn();
+function clip(i){const f=frame(),s=f.slots.find(x=>x.p===i),k=vScale(f),w=Math.round(s.w*k),h=Math.round(s.h*k),o=[],v=$('vid');
+ const t=setInterval(()=>{const W=v.videoWidth,H=v.videoHeight;if(!W)return;const q=Math.max(w/W,h/H),c=mk(w,h),g=c.getContext('2d');if(flipOn()){g.translate(w,0);g.scale(-1,1)}g.drawImage(v,(W-w/q)/2,(H-h/q)/2,w/q,h/q,0,0,w,h);o.push(c);if(o.length>VFPS*VSEC)o.shift()},1000/VFPS);
+ return ()=>{clearInterval(t);return o}}
+async function makeVideo(f,cl,filter){const k=vScale(f),w=Math.round(f.w*k),h=Math.round(f.h*k),under=compose(f,[],{scale:k}),c=mk(w,h),g=c.getContext('2d');let over=null;
+ if(f.img&&f.over){over=mk(w,h);const x=over.getContext('2d');x.drawImage(f.img,0,0,w,h);if(f.dt&&S.date){x.scale(k,k);stampDate(x,f)}}
+ const n=VFPS*VSEC,mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:w,height:h,frameRate:VFPS},fastStart:'in-memory'});let bad=null;
+ const enc=new VideoEncoder({output:(a,b)=>mux.addVideoChunk(a,b),error:e=>bad=e});enc.configure({codec:vCodec,width:w,height:h,bitrate:25e5,framerate:VFPS});
+ for(let i=0;i<n*2;i++){if(bad)throw bad;const t=(i%n)/(n-1);g.drawImage(under,0,0);
+  for(const s of f.slots){const o=cl[s.p];if(!o?.length)continue;const x=Math.round(s.x*k),y=Math.round(s.y*k),sw=Math.round(s.w*k),sh=Math.round(s.h*k);g.drawImage(o[Math.round(t*(o.length-1))],x,y,sw,sh);tint(g,x,y,sw,sh,filter)}
+  if(over)g.drawImage(over,0,0);const fr=new VideoFrame(c,{timestamp:Math.round(i*1e6/VFPS),duration:Math.round(1e6/VFPS)});enc.encode(fr,{keyFrame:i%(VFPS*2)===0});fr.close();
+  await new Promise(r=>setTimeout(r,0));while(enc.encodeQueueSize>4&&!bad)await new Promise(r=>setTimeout(r,8))}
+ await enc.flush();enc.close();if(bad)throw bad;mux.finalize();return new Blob([mux.target.buffer],{type:'video/mp4'})}
+const stop=()=>{run++;clipEnd?.();clipEnd=null;skip?.();goFn?.();standby=false;$('vid').srcObject=null};
 const camOff=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;camFace=''};
 async function cam(){const v=$('vid'),tr=stream?.getVideoTracks()[0];
  if(tr?.readyState==='live'&&camFace===S.face){for(let i=0;tr.muted&&i<30;i++)await new Promise(r=>setTimeout(r,50));if(!tr.muted&&tr.readyState==='live'&&await attach(v,stream))return}
@@ -2915,12 +2935,12 @@ async function start(){if(busy)return;busy=true;$('start').disabled=true;$('noCa
  try{await cam();if(!$('vid').videoWidth)throw Error('no video')}catch(e){stop();camOff();const n=e.name;
   $('camMsg').textContent=n==='NotFoundError'?'연결된 카메라가 없어요.':n==='Insecure'?'카메라는 https 주소로 연 페이지에서만 작동해요. HTML을 사이트에 올린 뒤 Safari로 열어 주세요.':n==='NotReadableError'?'다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.':inClaude?'카메라 권한을 허용했는지 확인해 주세요. Claude 앱 안에서는 카메라가 막혀 있으니 Safari에서 이 페이지를 열어 주세요.':'카메라 권한이 꺼져 있어요. Safari 주소창의 페이지 메뉴에서 카메라를 허용해 주세요.';
   show('home');$('noCam').hidden=false;busy=false;$('start').disabled=false;refresh();return}
- busy=false;$('start').disabled=false;const me=++run,n=need(frame())+(S.easy?0:S.extra);shots=[];pick=[];show('shoot');sizeView();drawMini(n);$('nth').hidden=!!S.easy;
+ busy=false;$('start').disabled=false;const me=++run,n=need(frame())+(S.easy?0:S.extra);shots=[];pick=[];clips=[];show('shoot');sizeView();drawMini(n);$('nth').hidden=!!S.easy;
  if(S.easy){touched=Date.now();live(true);await new Promise(ok=>goFn=ok);goFn=null;if(me!==run)return;live(false);$('nth').hidden=false}
  for(let i=0;i<n;i++){$('nth').textContent=`${i+1} / ${n}`;if(S.easy)$('gShot').textContent=`${i+1} of ${n}`;jump=false;
-  for(let t=S.sec;t>0&&!jump;t--){$('cnt').textContent=t;if(t<=3)beep(740,.12);await wait(1000);if(me!==run)return}
+  for(let t=S.sec;t>0&&!jump;t--){$('cnt').textContent=t;if(t<=3)beep(740,.12);if(t<=VSEC&&!clipEnd&&vidOn())clipEnd=clip(i);await wait(1000);if(me!==run)return}
   $('cnt').textContent='';if(!$('vid').videoWidth){i--;await wait(300);if(me!==run)return;continue}
-  shots.push(grab());shutter();
+  shots.push(grab());shutter();if(clipEnd){clips[i]=clipEnd();clipEnd=null}
   const f=$('flash');f.className='';void f.offsetWidth;f.className='go';drawMini(n);await wait(900);if(me!==run)return}
  finish()}
 function finish(){touched=Date.now();stop();$('cnt').textContent='';pick=[];if(S.easy)return guestDone();show('result');refresh()}
@@ -3021,14 +3041,17 @@ function guestHome(){gHead();if(!gStep){gLays();return}
  const a=Math.max(0,gIt.findIndex(isOn));gMark(a);gStill()}
 const gro=new ResizeObserver(()=>{if(gAt>=0)gStill()});gro.observe(TR);
 $('gGo').onclick=()=>start();
-async function guestDone(){show('done');const j=++gJob;clearInterval(gTmr);fixPick(need(frame()));$('gPic').removeAttribute('src');$('gQr').hidden=$('gRt').hidden=true;$('gQ').hidden=!qrOn();$('gSv').hidden=qrOn();$('gLeft').textContent='';const id=newId();if(qrOn())gShowQr(id);
- await render();if(j!==gJob)return;let n=120;gReset=()=>n=120;const tick=()=>{$('gLeft').textContent=n<=60?`${n}초 뒤 처음 화면으로 돌아가요`:qrOn()?'휴대폰 카메라로 QR을 찍으면 사진이 열려요':'저장을 눌러 사진을 받으세요';if(n--<=0)goHome()};tick();gTmr=setInterval(tick,1000);if(qrOn())guestUp(outBlob,id,j)}
+async function guestDone(){show('done');const j=++gJob;clearInterval(gTmr);fixPick(need(frame()));$('gPic').removeAttribute('src');$('gQr').hidden=$('gRt').hidden=true;$('gQ').hidden=!qrOn();$('gSv').hidden=qrOn();$('gLeft').textContent='';const id=newId(),cl=clips,f=frame(),fl=S.filter,v=vidOn()&&cl.length>0;clips=[];if(qrOn())gShowQr(id,v);
+ await render();if(j!==gJob)return;let n=120;gReset=()=>n=120;const tick=()=>{$('gLeft').textContent=n<=60?`${n}초 뒤 처음 화면으로 돌아가요`:qrOn()?'휴대폰 카메라로 QR을 찍으면 사진이 열려요':'저장을 눌러 사진을 받으세요';if(n--<=0)goHome()};tick();gTmr=setInterval(tick,1000);if(qrOn()){const mv=v?new Promise(r=>setTimeout(r,60)).then(()=>makeVideo(f,cl,fl)):null;mv?.catch(()=>{});guestUp(outBlob,id,j,mv)}}
 let gReset=()=>{};$('done').addEventListener('pointerdown',()=>gReset());
 /* 사진 주소를 먼저 정해 QR을 바로 띄우고, 사진은 뒤에서 올린다. 먼저 찍은 폰은 사진이 올라올 때까지 기다린다 */
 const newId=()=>{if(crypto.randomUUID)return crypto.randomUUID();const h=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');return h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')};
-const gShowQr=id=>{drawQr(S.gas+'?p='+id,$('gQr'));$('gRt').hidden=true;$('gQm').textContent='폰에서 사진을 길게 누르면 저장돼요'};
-async function guestUp(b,id,j){let jpg;for(let i=0;i<3;i++)try{jpg??=await b64(b);const x=await gas(S.gas,{jpg,id});if(x.id!==id&&j===gJob)gShowQr(x.id);return}catch{await new Promise(r=>setTimeout(r,1500))}
- if(j!==gJob)return;$('gQr').hidden=true;$('gQm').textContent='사진을 올리지 못했어요';$('gRt').hidden=false;$('gRt').onclick=()=>{gShowQr(id);guestUp(b,id,j)}}
+const gasId=()=>/\/macros\/s\/([\w-]+)\/exec/.exec(S.gas)?.[1];
+const gShowQr=(id,v)=>{const g=gasId();drawQr(g?`${new URL('p/',location.origin+location.pathname)}#${g}~${id}${v?'~v':''}`:S.gas+'?p='+id,$('gQr'));$('gRt').hidden=true;$('gQm').textContent=v?'QR을 찍으면 사진과 영상을 받을 수 있어요':'QR을 찍으면 사진을 받을 수 있어요'};
+async function gSend(o){for(let i=0;;i++)try{return await gas(S.gas,o)}catch(e){if(i>1)throw e;await new Promise(r=>setTimeout(r,1500))}}
+async function guestUp(b,id,j,v){try{await gSend({jpg:await b64(b),id})}catch{
+ if(j===gJob){$('gQr').hidden=true;$('gQm').textContent='사진을 올리지 못했어요';$('gRt').hidden=false;$('gRt').onclick=()=>{gShowQr(id,v);guestUp(b,id,j,v)}}return}
+ if(v)try{await gSend({mp4:await b64(await v),id})}catch(e){console.warn('video',e)}}
 $('gOk').onclick=goHome;$('gAg').onclick=()=>{clearInterval(gTmr);gJob++;start()};
 $('gSv').onclick=async()=>{if(!await ready())return;const r=await dl(outBlob,fname()+'.jpg');if(r==='ok')toast('저장했어요. 파일 앱의 다운로드에서 볼 수 있어요.');else if(r==='none')toast('사진을 길게 누르면 사진 앱에 저장할 수 있어요.',5000)};
 
