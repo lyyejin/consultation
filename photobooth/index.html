@@ -53,10 +53,10 @@ input[type=text],input[type=password]{font:16px/1.3 inherit;font-family:inherit;
 #frames.del button:not(.add)::after{content:"×";position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:50%;background:#d92020;color:#fff;font:700 22px/29px sans-serif;text-align:center}
 @media (max-width:640px){.two{grid-template-columns:none;grid-template-rows:38% minmax(0,1fr)}.stage{padding-block:16px}.body{gap:16px}}
 </style>
-<main id="home" class="screen"><div class="g">
+<main id="home" class="screen"><div class="g"><button class="gc" id="gBk" hidden>틀 다시 고르기</button>
   <header class="gh" data-s="0" id="gT"></header>
-  <div id="gMid"><div id="gTr"></div><button class="ar" id="gP" aria-label="이전 프레임">‹</button><button class="ar" id="gN" aria-label="다음 프레임">›</button></div>
-  <div class="gf"><p class="gl" id="gName"></p><p class="hint">옆으로 넘겨 프레임을 고르세요</p><div class="gb"><button id="gGo" class="main">촬영하러 가기</button></div></div>
+  <div id="gLt"></div><div id="gMid"><div id="gTr"></div><button class="ar" id="gP" aria-label="이전 프레임">‹</button><button class="ar" id="gN" aria-label="다음 프레임">›</button></div>
+  <div class="gf"><p class="gl" id="gName"></p><p class="hint" id="gHi">옆으로 넘겨 프레임을 고르세요</p><div class="gb" id="gGb"><button id="gGo" class="main">촬영하러 가기</button></div></div>
 </div><div class="two">
   <div class="stage curtain"><canvas id="demo" aria-label="선택한 프레임 미리보기"></canvas></div>
   <div class="panel">
@@ -112,6 +112,12 @@ body.easy #home .two,body.easy .bar #now{display:none}
 /* 1. 프레임 */
 #gT{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gMid{position:relative;margin:0 -24px}
+#gLt{display:none}body.easy #gLt{display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,72px);min-height:0;--h:min(46vh,43vw)}
+body.easy #gLt[hidden],body.easy #gMid[hidden]{display:none}
+#gLt button{flex:none;min-width:0;padding:0;border:0;background:none;border-radius:0;color:var(--ink);display:grid;gap:20px;justify-items:center;font-size:19px;font-weight:600}
+#gLt span{display:flex;align-items:center;justify-content:center;height:var(--h)}
+#gLt canvas{display:block;width:auto;box-shadow:0 22px 34px -20px rgba(0,0,0,.5);transition:transform .2s}
+#gLt button:active canvas{transform:scale(.97)}
 #gTr{height:100%;position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #gTr button{position:absolute;left:50%;top:5%;height:90%;padding:0;border:0;background:none;border-radius:0;opacity:0;visibility:hidden;transition:opacity .35s,transform .35s,visibility .35s}
 #gTr button.near{opacity:.5;visibility:visible;z-index:1}
@@ -145,7 +151,7 @@ body.easy #mini i{border:1px solid #bdbcb8}
 #gQr{width:100%;height:auto;image-rendering:pixelated;display:block}
 #gQ p{font-size:16px}
 </style>
-<section id="shoot" class="screen curtain" hidden><div class="booth g"><button class="gc" data-home>처음으로</button><header class="gh" data-s="1"></header>
+<section id="shoot" class="screen curtain" hidden><div class="booth g"><button class="gc" data-home>처음으로</button><header class="gh" data-s="2"></header>
   <div id="vbox" style="display:grid;overflow:hidden"><div id="view"><video id="vid" playsinline muted autoplay></video><div id="cnt" class="big" aria-live="assertive"></div><div id="nth" class="big"></div><div id="flash"></div></div></div>
   <div id="live" class="gf"><p class="gl" id="gShot"></p><div class="row" id="lf"></div><div class="gb"><button id="go" class="main">촬영 시작</button></div></div>
   <div class="bar"><button id="quit">그만하기</button><div id="mini"></div><div class="row"><button id="flip">카메라 전환</button><button id="now" class="main" style="border-color:#fff">바로 찍기</button></div></div>
@@ -193,7 +199,7 @@ body.easy #mini i{border:1px solid #bdbcb8}
 </style>
 <div id="noCam" class="modal" hidden><div class="card"><h2>카메라를 열 수 없어요</h2><p id="camMsg"></p><button id="retry" class="main">다시 시도</button><button id="pickBtn">사진 앱에서 고르거나 한 장씩 찍기</button><button data-x>닫기</button></div></div>
 <div id="share" class="modal" hidden><div class="card"><h2>사진 보내기</h2><img id="shareImg" alt="완성된 네컷 사진"><p id="shareMsg"></p><button id="tgSend" class="main">텔레그램 대화방으로 바로 보내기</button><button id="sys">다른 앱으로 보내기</button><button data-x>닫기</button></div></div>
-<section id="done" class="screen" hidden><div class="g"><button class="gc" data-home>처음으로</button><header class="gh" data-s="2"></header>
+<section id="done" class="screen" hidden><div class="g"><button class="gc" data-home>처음으로</button><header class="gh" data-s="3"></header>
   <div id="save3"><img id="gPic" alt="완성된 네컷 사진"><div id="gQ"><canvas id="gQr"></canvas><p id="gQm"></p></div></div>
   <div class="gf"><p class="gl">Your photo is ready</p><p class="hint" id="gLeft"></p><div class="gb"><button id="gAg">다시 찍기</button><button id="gSv">저장</button><button id="gRt" class="main" hidden>다시 시도</button><button id="gOk" class="main">처음으로 돌아가기</button></div></div>
 </div></section>
@@ -2650,6 +2656,9 @@ const EN={
 "완료": "Done",
 "Y44 새해 2×2": "Y44 New Year 2×2",
 "Y44 새해 세로 한 줄": "Y44 New Year strip","사슴 새해 2×2": "Happy New Year Deer",
+"틀": "Layout",
+"틀 다시 고르기": "Change layout",
+"마음에 드는 틀을 누르세요": "Tap the layout you like",
 "세로 한 줄": "Strip",
 "2×2 세로": "2×2 portrait",
 "2×2 가로": "2×2 landscape",
@@ -2888,7 +2897,7 @@ function live(on){standby=on;if(!GF.includes(S.filter)){S.filter='none';keep();$
 $('go').onclick=()=>goFn?.();
 /* 손님이 그냥 가면 처음 화면으로 돌아간다 */
 document.addEventListener('pointerdown',()=>touched=Date.now(),true);
-setInterval(()=>{if(S.easy&&standby&&!$('shoot').hidden&&Date.now()-touched>90000)goHome()},5000);
+setInterval(()=>{if(S.easy&&standby&&!$('shoot').hidden&&Date.now()-touched>90000)goHome();else if(S.easy&&gStep&&!$('home').hidden&&Date.now()-touched>90000){gStep=0;guestHome()}},5000);
 async function start(){if(busy)return;busy=true;$('start').disabled=true;$('noCam').hidden=true;
  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
  try{await cam();if(!$('vid').videoWidth)throw Error('no video')}catch(e){stop();camOff();const n=e.name;
@@ -2925,7 +2934,7 @@ let job=0;async function render(){const j=++job;outBlob=null;await(document.font
  if(baseUrl)URL.revokeObjectURL(baseUrl);base=c;baseBlob=b;baseUrl=URL.createObjectURL(b);$('out').src=baseUrl;await finalize()}
 let base=null,baseBlob=null,baseUrl='';
 const finalize=()=>{outBlob=baseBlob;outUrl=baseUrl;$('gPic').src=baseUrl};
-const guestReset=()=>{if(S.easy){if(S.base)Object.assign(S,S.base);S.filter='none'}};
+const guestReset=()=>{if(S.easy){if(S.base)Object.assign(S,S.base);S.filter='none';gStep=0}};
 const fname=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return `fourcut_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
 const ready=async()=>{if(pick.includes(null)){toast('사진을 모두 골라 주세요');return false}for(let i=0;!outBlob&&i<80;i++)await new Promise(o=>setTimeout(o,100));if(!outBlob){toast('사진을 만드는 중이에요. 잠시 후 다시 눌러 주세요.');return false}return true};
 function sheet(m){$('shareImg').src=outUrl;$('shareMsg').textContent=m;$('tgSend').hidden=inClaude;$('sys').hidden=inClaude||!navigator.share;$('share').hidden=false}
@@ -2961,7 +2970,7 @@ let hold;const ttl=$('gT');ttl.onpointerdown=()=>{if(S.easy)hold=setTimeout(()=>
 let lock=null;const awake=async()=>{if(document.hidden||(lock&&!lock.released))return;try{lock=await navigator.wakeLock?.request('screen')}catch{}};document.addEventListener('pointerdown',awake);
 
 /* ── 손님 화면 ── */
-document.querySelectorAll('.gh').forEach(h=>{const p=document.createElement('p'),o=document.createElement('ol');p.textContent='Welcome Heavenly';o.append(...['프레임','촬영','저장'].map((t,i)=>{const l=document.createElement('li');l.textContent=t;if(i==h.dataset.s)l.className='on';return l}));const m=document.createElement('small');m.textContent='Photo Booth';h.append(p,m,o)});
+document.querySelectorAll('.gh').forEach(h=>{const p=document.createElement('p'),o=document.createElement('ol');p.textContent='Welcome Heavenly';o.append(...['틀','프레임','촬영','저장'].map((t,i)=>{const l=document.createElement('li');l.textContent=t;if(i==h.dataset.s)l.className='on';return l}));const m=document.createElement('small');m.textContent='Photo Booth';h.append(p,m,o)});
 const goHome=()=>{clearInterval(gTmr);gJob++;stop();$('toHome').click()};
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
 let gTmr,gJob=0,gIt=[],gAt=-1,gSc;
@@ -2980,7 +2989,17 @@ const gUp=e=>{if(gX===null||!e.isPrimary)return;gX=null;TR.classList.remove('sti
 TR.onpointerup=TR.onpointercancel=gUp;
 TR.addEventListener('click',e=>{if(gDrag){gDrag=false;e.stopPropagation();e.preventDefault()}},true);
 $('gP').onclick=()=>gTo(gAt-1);$('gN').onclick=()=>gTo(gAt+1);
-function guestHome(){gIt=list();gAt=-1;TR.replaceChildren(...gIt.map(([t,k],i)=>{const f=t==='c'?customs.find(x=>x.id===k):{...LAY[S.lay],style:STY[k]},b=document.createElement('button');b.append(compose(f,null,{scale:Math.min(1,1100/f.h)}));b.setAttribute('aria-label',t==='s'?STY[k].n:f.n||'내 프레임 '+(i+1));b.onclick=()=>gTo(i);return b}));
+/* 1단계 틀 고르기, 2단계 그 틀에 맞는 프레임 고르기 */
+let gStep=0,gLaySel='grid';
+const layOf=f=>f.w/f.h<.5?'strip':f.w>f.h?'wide':'grid';
+function gHead(){const l=$('gT').querySelectorAll('li');l.forEach((x,i)=>x.className=i===gStep?'on':'');$('gLt').hidden=gStep===1;$('gMid').hidden=$('gBk').hidden=gStep===0;$('gGb').style.visibility=gStep?'':'hidden';
+ $('gHi').textContent=gStep?'옆으로 넘겨 프레임을 고르세요':'마음에 드는 틀을 누르세요'}
+function gPickLay(k){gLaySel=S.lay=k;gStep=1;touched=Date.now();const it=gList();if(it.length&&!it.some(isOn))choose(it[0]);keep();guestHome()}
+const gList=()=>list().filter(([t,k])=>t==='s'||layOf(customs.find(x=>x.id===k))===gLaySel);
+$('gBk').onclick=()=>{gStep=0;guestHome()};
+function gLays(){$('gName').textContent='Choose your layout';$('gLt').replaceChildren(...[['strip','세로 한 줄',1],['grid','2×2 세로',1],['wide','2×2 가로',.56]].map(([k,n,h])=>{const f=LAY[k],b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),c=compose({...f,style:STY.white},null,{scale:Math.min(1,1000/f.h)});c.style.height=`calc(var(--h)*${h})`;s.append(c);t.textContent=n;b.append(s,t);b.onclick=()=>gPickLay(k);return b}))}
+function guestHome(){gHead();if(!gStep){gLays();return}
+ S.lay=gLaySel;gIt=gList();gAt=-1;TR.replaceChildren(...gIt.map(([t,k],i)=>{const f=t==='c'?customs.find(x=>x.id===k):{...LAY[S.lay],style:STY[k]},b=document.createElement('button');b.append(compose(f,null,{scale:Math.min(1,1100/f.h)}));b.setAttribute('aria-label',t==='s'?STY[k].n:f.n||'내 프레임 '+(i+1));b.onclick=()=>gTo(i);return b}));
  const a=Math.max(0,gIt.findIndex(isOn));gMark(a);gStill()}
 const gro=new ResizeObserver(()=>{if(gAt>=0)gStill()});gro.observe(TR);
 $('gGo').onclick=()=>start();
