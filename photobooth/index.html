@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Noto+Serif+KR:wght@500;600&display=swap">
 <style>
 /* 문구용 글꼴 (둘 다 SIL Open Font License) */
-@font-face{font-family:"Booth Serif";font-style:italic;font-weight:400;src:url(fonts/instrument-serif-italic.woff2) format("woff2")}
+@font-face{font-family:"Booth Serif";font-weight:500;src:url(fonts/bodoni-moda.woff2) format("woff2")}
 @font-face{font-family:"Booth Sans";font-weight:400;src:url(fonts/jost.woff2) format("woff2")}
 /* 메뉴판 같은 편집 디자인: 밝은 회백색 바탕, 가운데 사진 한 장, 세리프 글씨. 한 가지 팔레트를 양쪽 테마에 사용 */
 :root{--pink:#eeedeb;--deep:#e2e1de;--serif:"Playfair Display","Noto Serif KR","Apple SD Gothic Neo",serif;--red:#111;--dark:#111;--ink:#111;--paper:#fff;--soft:#fff;--line:#d5d5d2;--edit:#1f6bff}
@@ -2770,7 +2770,7 @@ const grid=(x,y,w,h,g,c,r)=>Array.from({length:c*r},(_,i)=>({x:x+(i%c)*(w+g),y:y
 const LAY={strip:{n:'세로 한 줄',w:800,h:2400,slots:grid(50,50,700,480,24,1,4),cap:[400,2222]},
  grid:{n:'2×2 세로',w:1600,h:2400,slots:grid(70,70,715,930,30,2,2),cap:[800,2180]},
  wide:{n:'2×2 가로',w:2400,h:1600,slots:grid(70,70,880,715,30,2,2),cap:[2110,800]}};
-const capFonts=()=>Promise.allSettled(['italic 400 40px "Booth Serif"','400 40px "Booth Sans"'].map(f=>document.fonts?.load(f)));
+const capFonts=()=>Promise.allSettled(['500 40px "Booth Serif"','400 40px "Booth Sans"'].map(f=>document.fonts?.load(f)));
 const YEAR='The Year of Completing the New Creation';
 const STY={
  black:{txt:YEAR,n:'블랙',bg:'#111',ink:'#fff'}, white:{txt:YEAR,n:'화이트',bg:'#fff',ink:'#111'}, gray:{n:'그레이',bg:'#b9b9b6',ink:'#111'},
@@ -2813,10 +2813,12 @@ function stampDate(g,f){const [x,y,z,c,k]=f.dt;g.fillStyle=c;g.textAlign='center
 /* 단색 프레임의 문구 디자인. s=세로 한 줄 */
 function sp(g,t,x,y,ls){const c=[...t],W=c.reduce((a,k)=>a+g.measureText(k).width+ls,-ls);g.textAlign='left';let u=x-W/2;for(const k of c){g.fillText(k,u,y);u+=g.measureText(k).width+ls}g.textAlign='center';return W}
 const rule=(g,a,b,y,h)=>g.fillRect(a,y-h/2,b-a,h);
-function yearCap(g,x,y,s,dt){const f=s;g.font=`400 ${f?23:34}px "Booth Sans"`;
- sp(g,'THE YEAR OF COMPLETING',x,y-(f?92:134),f?7:13);
- g.font=`italic 400 ${f?112:206}px "Booth Serif"`;g.fillText('the New Creation',x,y+(f?-4:8));
- if(!dt)return;g.font=`400 ${f?22:32}px "Booth Sans"`;const W=sp(g,dt,x,y+(f?94:140),f?5:9),e=f?90:210,p=f?22:36;rule(g,x-W/2-p-e,x-W/2-p,y+(f?93:139),2);rule(g,x+W/2+p,x+W/2+p+e,y+(f?93:139),2)}
+function yearCap(g,x,y,s,dt){const f=s,L=f?50:70,R=f?750:1530;g.textAlign='left';
+ g.font=`500 ${f?84:178}px "Booth Serif"`;const m=g.measureText('NEW CREATION').width,z=(f?84:178)*(R-L)/m;
+ g.font=`500 ${z}px "Booth Serif"`;g.fillText('NEW CREATION',L,y+(f?42:62));
+ rule(g,L,R,y-(f?38:58),2);
+ g.font=`400 ${f?22:32}px "Booth Sans"`;const t='THE YEAR OF COMPLETING THE',ls=f?3:8;let W=[...t].reduce((a,k)=>a+g.measureText(k).width+ls,-ls);sp(g,t,L+W/2,y-(f?68:96),ls);
+ if(dt){W=[...dt].reduce((a,k)=>a+g.measureText(k).width+ls,-ls);sp(g,dt,R-W/2,y-(f?68:96),ls)}}
 function compose(f,photos,o={}){
  const k=o.scale||1,c=mk(Math.round(f.w*k),Math.round(f.h*k)),g=c.getContext('2d',{willReadFrequently:!o.scale});g.scale(k,k);
  g.fillStyle=f.style?f.style.bg:'#fff';g.fillRect(0,0,f.w,f.h);if(f.style?.art)f.style.art(g,f.w,f.h);
